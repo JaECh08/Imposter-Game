@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Imposter Game</title>
+<style>
+* { box-sizing: border-box; font-family: 'Segoe UI', Arial, sans-serif; margin:0; padding:0; }
+body {
+  height: 100vh;
+  color: white;
+  background: radial-gradient(circle at top, #2c2c54, #0f0f1a);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* HEADER */
+.header-title {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  z-index: 30;
+}
+
+/* BUTTON */
+button {
+  padding: 14px 28px;
+  font-size: 18px;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  background: linear-gradient(135deg, #ffd000, #ff9f00);
+  color: #222;
+  font-weight: 800;
+  box-shadow: 0 8px 20px rgba(0,0,0,.35);
+  transition: transform .15s, box-shadow .15s;
+}
+button:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(0,0,0,.45); }
+
+/* SCREENS */
+.screen { display: none; width: 100%; height: 100%; justify-content: center; align-items: center; flex-direction: column; text-align: center; position: relative; }
+.screen.active { display: flex; }
+
+/* PLAYER & IMPOSTER CONTROL */
+.player-control {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: #00000040;
+  padding: 10px 16px;
+  border-radius: 18px;
+  backdrop-filter: blur(6px);
+}
+
+.players span {
+  font-size: 30px;
+  opacity: .25;
+  color: #ffffff66;
+  transition: .2s;
+}
+.players span.active {
+  opacity: 1;
+  color: #ffd000;
+  transform: scale(1.25);
+}
+
+.pm {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  font-size: 22px;
+  font-weight: 900;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* MENU */
+.menu-buttons { display: flex; flex-direction: column; gap: 18px; margin-top: 80px; width: 260px; }
+.menu-buttons button { width: 100%; }
+
+/* GAME */
+.back-btn {
+  position: fixed;
+  right: 20px;
+  top: 20px;
+  background: #ffffff22;
+  color: white;
+}
+
+.card-container { perspective: 1000px; margin: 25px 0; }
+.card {
+  width: 200px;
+  height: 260px;
+  transform-style: preserve-3d;
+  transition: transform .7s;
+  cursor: pointer;
+}
+.card.flip { transform: rotateY(180deg); }
+.card .front, .card .back {
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  backface-visibility: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.front { background: #ffffff25; font-size: 46px; font-weight: bold; }
+.back {
+  background: #111;
+  transform: rotateY(180deg);
+  flex-direction: column;
+  padding: 12px;
+}
+.back img { max-width: 100%; border-radius: 14px; }
+#imposterText { display: none; font-size: 24px; color: #ff5555; margin-top: 8px; }
+
+/* MOBILE */
+@media (max-width: 600px) {
+  .header-title { font-size: 24px; }
+  .card { width: 180px; height: 240px; }
+}
+</style>
+</head>
+<body>
+
+<!-- MENU SCREEN -->
+<div id="menuScreen" class="screen active">
+  <div class="header-title">IMPOSTER GAME</div>
+  <div class="menu-buttons">
+    <button onclick="selectGame('CLASH ROYALE')">CLASH ROYALE</button>
+    <button onclick="selectGame('VALORANT')">VALORANT</button>
+    <button onclick="selectGame('MOBILE LEGEND')">MOBILE LEGEND</button>
+  </div>
+
+  <div class="player-control" style="bottom:100px;">
+    <button id="minusBtn" class="pm">−</button>
+    <div class="players" id="players"></div>
+    <button id="plusBtn" class="pm">+</button>
+  </div>
+
+  <div class="player-control" style="bottom:24px;">
+    <button id="minusImp" class="pm">−</button>
+    <div class="players" id="imposters"></div>
+    <button id="plusImp" class="pm">+</button>
+  </div>
+</div>
+
+<!-- START SCREEN -->
+<div id="startScreen" class="screen">
+  <div id="gameTitle" class="header-title"></div>
+  <button id="startBtn">START GAME</button>
+
+  <div class="player-control" style="bottom:100px;">
+    <button id="minusBtn2" class="pm">−</button>
+    <div class="players" id="players2"></div>
+    <button id="plusBtn2" class="pm">+</button>
+  </div>
+
+  <div class="player-control" style="bottom:24px;">
+    <button id="minusImp2" class="pm">−</button>
+    <div class="players" id="imposters2"></div>
+    <button id="plusImp2" class="pm">+</button>
+  </div>
+
+  <button class="back-btn" onclick="backToMenu()">BACK</button>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="gameScreen" class="screen">
+  <div id="userLabel" class="header-title"></div>
+  <button class="back-btn" onclick="backToMenu()">BACK</button>
+
+  <div class="card-container">
+    <div id="card" class="card">
+      <div class="front">?</div>
+      <div class="back">
+        <img id="cardImg">
+        <div id="imposterText"><b>IMPOSTER</b></div>
+      </div>
+    </div>
+  </div>
+
+  <button id="nextBtn">NEXT</button>
+</div>
+
+<script>
+// ===== VARIABLES =====
+const maxPlayers = 7, minPlayers = 3;
+let playerCount = 3;
+
+const maxImposter = 3, minImposter = 1;
+let imposterCount = 1;
+
+let currentUser = 1;
+let imposterIndexes = [];
+let chosenCard = null;
+let currentGame = '';
+let revealed = false;
+
+// ===== CARDS PER GAME =====
+  const gameCards = {
+    'CLASH ROYALE': [
+      { name:'Knight', img:'https://www.noff.gg/clash-royale/res/img/cards/knight.webp' },
+      { name:'Archers', img:'https://www.noff.gg/clash-royale/res/img/cards/archers.webp' },
+      { name:'Goblins', img:'https://www.noff.gg/clash-royale/res/img/cards/goblins.webp' },
+      { name:'Minions', img:'https://www.noff.gg/clash-royale/res/img/cards/minions.webp' },
+      { name:'Barbarians', img:'https://www.noff.gg/clash-royale/res/img/cards/barbarians.webp' },
+      { name:'Skeletons', img:'https://www.noff.gg/clash-royale/res/img/cards/skeletons.webp' },
+      { name:'Bomber', img:'https://www.noff.gg/clash-royale/res/img/cards/bomber.webp' },
+      { name:'Spear Goblins', img:'https://www.noff.gg/clash-royale/res/img/cards/spear_goblins.webp' },
+      { name:'Minion Horde', img:'https://www.noff.gg/clash-royale/res/img/cards/minion_horde.webp' },
+      { name:'Royal Giant', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_giant.webp' },
+      { name:'Ice Spirit', img:'https://www.noff.gg/clash-royale/res/img/cards/ice_spirit.webp' },
+      { name:'Fire Spirit', img:'https://www.noff.gg/clash-royale/res/img/cards/fire_spirit.webp' },
+      { name:'Goblin Gang', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_gang.webp' },
+      { name:'Elite Barbarians', img:'https://www.noff.gg/clash-royale/res/img/cards/elite_barbarians.webp' },
+      { name:'Royal Recruits', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_recruits.webp' },
+      { name:'Bats', img:'https://www.noff.gg/clash-royale/res/img/cards/bats.webp' },
+      { name:'Rascals', img:'https://www.noff.gg/clash-royale/res/img/cards/rascals.webp' },
+      { name:'Skeleton Barrel', img:'https://www.noff.gg/clash-royale/res/img/cards/skeleton_barrel.webp' },
+      { name:'Firecracker', img:'https://www.noff.gg/clash-royale/res/img/cards/firecracker.webp' },
+      { name:'Skeleton Dragons', img:'https://www.noff.gg/clash-royale/res/img/cards/skeleton_dragons.webp' },
+      { name:'Electro Spirit', img:'https://www.noff.gg/clash-royale/res/img/cards/electro_spirit.webp' },
+      { name:'Berserker', img:'https://www.noff.gg/clash-royale/res/img/cards/berserker.webp' },
+      { name:'Giant', img:'https://www.noff.gg/clash-royale/res/img/cards/giant.webp' },
+      { name:'Valkyrie', img:'https://www.noff.gg/clash-royale/res/img/cards/valkyrie.webp' },
+      { name:'Musketeer', img:'https://www.noff.gg/clash-royale/res/img/cards/musketeer.webp' },
+      { name:'Wizard', img:'https://www.noff.gg/clash-royale/res/img/cards/wizard.webp' },
+      { name:'Mini P.E.K.K.A', img:'https://www.noff.gg/clash-royale/res/img/cards/mini_pekka.webp' },
+      { name:'Hog Rider', img:'https://www.noff.gg/clash-royale/res/img/cards/hog_rider.webp' },
+      { name:'Three Musketeers', img:'https://www.noff.gg/clash-royale/res/img/cards/three_musketeers.webp' },
+      { name:'Battle Ram', img:'https://www.noff.gg/clash-royale/res/img/cards/battle_ram.webp' },
+      { name:'Ice Golem', img:'https://www.noff.gg/clash-royale/res/img/cards/ice_golem.webp' },
+      { name:'Mega Minion', img:'https://www.noff.gg/clash-royale/res/img/cards/mega_minion.webp' },
+      { name:'Dart Goblin', img:'https://www.noff.gg/clash-royale/res/img/cards/dart_goblin.webp' },
+      { name:'Zappies', img:'https://www.noff.gg/clash-royale/res/img/cards/zappies.webp' },
+      { name:'Flying Machine', img:'https://www.noff.gg/clash-royale/res/img/cards/flying_machine.webp' },
+      { name:'Royal Hogs', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_hogs.webp' },
+      { name:'Elixir Golem', img:'https://www.noff.gg/clash-royale/res/img/cards/elixir_golem.webp' },
+      { name:'Battle Healer', img:'https://www.noff.gg/clash-royale/res/img/cards/battle_healer.webp' },
+      { name:'Goblin Demolisher', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_demolisher.webp' },
+      { name:'Suspicious Bush', img:'https://www.noff.gg/clash-royale/res/img/cards/suspicious_bush.webp' },
+      { name:'Heal Spirit', img:'https://www.noff.gg/clash-royale/res/img/cards/heal_spirit.webp' },
+      { name:'P.E.K.K.A', img:'https://www.noff.gg/clash-royale/res/img/cards/pekka.webp' },
+      { name:'Balloon', img:'https://www.noff.gg/clash-royale/res/img/cards/balloon.webp' },
+      { name:'Witch', img:'https://www.noff.gg/clash-royale/res/img/cards/witch.webp' },
+      { name:'Golem', img:'https://www.noff.gg/clash-royale/res/img/cards/golem.webp' },
+      { name:'Skeleton Army', img:'https://www.noff.gg/clash-royale/res/img/cards/skeleton_army.webp' },
+      { name:'Baby Dragon', img:'https://www.noff.gg/clash-royale/res/img/cards/baby_dragon.webp' },
+      { name:'Prince', img:'https://www.noff.gg/clash-royale/res/img/cards/prince.webp' },
+      { name:'Giant Skeleton', img:'https://www.noff.gg/clash-royale/res/img/cards/giant_skeleton.webp' },
+      { name:'Guards', img:'https://www.noff.gg/clash-royale/res/img/cards/guards.webp' },
+      { name:'Dark Prince', img:'https://www.noff.gg/clash-royale/res/img/cards/dark_prince.webp' },
+      { name:'Bowler', img:'https://www.noff.gg/clash-royale/res/img/cards/bowler.webp' },
+      { name:'Hunter', img:'https://www.noff.gg/clash-royale/res/img/cards/hunter.webp' },
+      { name:'Executioner', img:'https://www.noff.gg/clash-royale/res/img/cards/executioner.webp' },
+      { name:'Cannon Cart', img:'https://www.noff.gg/clash-royale/res/img/cards/cannon_cart.webp' },
+      { name:'Wall Breakers', img:'https://www.noff.gg/clash-royale/res/img/cards/wall_breakers.webp' },
+      { name:'Goblin Giant', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_giant.webp' },
+      { name:'Electro Dragon', img:'https://www.noff.gg/clash-royale/res/img/cards/electro_dragon.webp' },
+      { name:'Electro Giant', img:'https://www.noff.gg/clash-royale/res/img/cards/electro_giant.webp' },
+      { name:'Rune Giant', img:'https://www.noff.gg/clash-royale/res/img/cards/rune_giant.webp' },
+      { name:'Ice Wizard', img:'https://www.noff.gg/clash-royale/res/img/cards/ice_wizard.webp' },
+      { name:'Princess', img:'https://www.noff.gg/clash-royale/res/img/cards/princess.webp' },
+      { name:'Lava Hound', img:'https://www.noff.gg/clash-royale/res/img/cards/lava_hound.webp' },
+      { name:'Miner', img:'https://www.noff.gg/clash-royale/res/img/cards/miner.webp' },
+      { name:'Sparky', img:'https://www.noff.gg/clash-royale/res/img/cards/sparky.webp' },
+      { name:'Lumberjack', img:'https://www.noff.gg/clash-royale/res/img/cards/lumberjack.webp' },
+      { name:'Inferno Dragon', img:'https://www.noff.gg/clash-royale/res/img/cards/inferno_dragon.webp' },
+      { name:'Electro Wizard', img:'https://www.noff.gg/clash-royale/res/img/cards/electro_wizard.webp' },
+      { name:'Bandit', img:'https://www.noff.gg/clash-royale/res/img/cards/bandit.webp' },
+      { name:'Night Witch', img:'https://www.noff.gg/clash-royale/res/img/cards/night_witch.webp' },
+      { name:'Royal Ghost', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_ghost.webp' },
+      { name:'Ram Rider', img:'https://www.noff.gg/clash-royale/res/img/cards/ram_rider.webp' },
+      { name:'Mega Knight', img:'https://www.noff.gg/clash-royale/res/img/cards/mega_knight.webp' },
+      { name:'Fisherman', img:'https://www.noff.gg/clash-royale/res/img/cards/fisherman.webp' },
+      { name:'Magic Archer', img:'https://www.noff.gg/clash-royale/res/img/cards/magic_archer.webp' },
+      { name:'Mother Witch', img:'https://www.noff.gg/clash-royale/res/img/cards/mother_witch.webp' },
+      { name:'Phoenix', img:'https://www.noff.gg/clash-royale/res/img/cards/phoenix.webp' },
+      { name:'Goblin Machine', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_machine.webp' },
+      { name:'Spirit Empress', img:'https://www.noff.gg/clash-royale/res/img/cards/spirit_empress.webp' },
+      { name:'Mighty Miner', img:'https://www.noff.gg/clash-royale/res/img/cards/mighty_miner.webp' },
+      { name:'Skeleton King', img:'https://www.noff.gg/clash-royale/res/img/cards/skeleton_king.webp' },
+      { name:'Archer Queen', img:'https://www.noff.gg/clash-royale/res/img/cards/archer_queen.webp' },
+      { name:'Golden Knight', img:'https://www.noff.gg/clash-royale/res/img/cards/golden_knight.webp' },
+      { name:'Monk', img:'https://www.noff.gg/clash-royale/res/img/cards/monk.webp' },
+      { name:'Little Prince', img:'https://www.noff.gg/clash-royale/res/img/cards/little_prince.webp' },
+      { name:'Goblinstein', img:'https://www.noff.gg/clash-royale/res/img/cards/goblinstein.webp' },
+      { name:'Boss Bandit', img:'https://www.noff.gg/clash-royale/res/img/cards/boss_bandit.webp' },
+      { name:'Cannon', img:'https://www.noff.gg/clash-royale/res/img/cards/cannon.webp' },
+      { name:'Bomb Tower', img:'https://www.noff.gg/clash-royale/res/img/cards/bomb_tower.webp' },
+      { name:'Inferno Tower', img:'https://www.noff.gg/clash-royale/res/img/cards/inferno_tower.webp' },
+      { name:'Mortar', img:'https://www.noff.gg/clash-royale/res/img/cards/mortar.webp' },
+      { name:'Tesla', img:'https://www.noff.gg/clash-royale/res/img/cards/tesla.webp' },
+      { name:'X-Bow', img:'https://www.noff.gg/clash-royale/res/img/cards/x_bow.webp' },
+      { name:'Goblin Cage', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_cage.webp' },
+      { name:'Goblin Hut', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_hut.webp' },
+      { name:'Barbarian Hut', img:'https://www.noff.gg/clash-royale/res/img/cards/barbarian_hut.webp' },
+      { name:'Furnace', img:'https://www.noff.gg/clash-royale/res/img/cards/furnace.webp' },
+      { name:'Tombstone', img:'https://www.noff.gg/clash-royale/res/img/cards/tombstone.webp' },
+      { name:'Elixir Collector', img:'https://www.noff.gg/clash-royale/res/img/cards/elixir_collector.webp' },
+      { name:'Goblin Drill', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_drill.webp' },
+      { name:'Arrows', img:'https://www.noff.gg/clash-royale/res/img/cards/arrows.webp' },
+      { name:'Zap', img:'https://www.noff.gg/clash-royale/res/img/cards/zap.webp' },
+      { name:'Giant Snowball', img:'https://www.noff.gg/clash-royale/res/img/cards/giant_snowball.webp' },
+      { name:'Royal Delivery', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_delivery.webp' },
+      { name:'Fireball', img:'https://www.noff.gg/clash-royale/res/img/cards/fireball.webp' },
+      { name:'Rocket', img:'https://www.noff.gg/clash-royale/res/img/cards/rocket.webp' },
+      { name:'Earthquake', img:'https://www.noff.gg/clash-royale/res/img/cards/earthquake.webp' },
+      { name:'Rage', img:'https://www.noff.gg/clash-royale/res/img/cards/rage.webp' },
+      { name:'Goblin Barrel', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_barrel.webp' },
+      { name:'Freeze', img:'https://www.noff.gg/clash-royale/res/img/cards/freeze.webp' },
+      { name:'Mirror', img:'https://www.noff.gg/clash-royale/res/img/cards/mirror.webp' },
+      { name:'Lightning', img:'https://www.noff.gg/clash-royale/res/img/cards/lightning.webp' },
+      { name:'Poison', img:'https://www.noff.gg/clash-royale/res/img/cards/poison.webp' },
+      { name:'Tornado', img:'https://www.noff.gg/clash-royale/res/img/cards/tornado.webp' },
+      { name:'Clone', img:'https://www.noff.gg/clash-royale/res/img/cards/clone.webp' },
+      { name:'Barbarian Barrel', img:'https://www.noff.gg/clash-royale/res/img/cards/barbarian_barrel.webp'
+      },
+      { name:'Void', img:'https://www.noff.gg/clash-royale/res/img/cards/void.webp' },
+      { name:'Goblin Curse', img:'https://www.noff.gg/clash-royale/res/img/cards/goblin_curse.webp' },
+      { name:'Vines', img:'https://www.noff.gg/clash-royale/res/img/cards/vines.webp' },
+      { name:'Graveyard', img:'https://www.noff.gg/clash-royale/res/img/cards/graveyard.webp' },  
+      { name:'The Log', img:'https://www.noff.gg/clash-royale/res/img/cards/the_log.webp' },
+      { name:'Tower Princess', img:'https://www.noff.gg/clash-royale/res/img/cards/tower_princess.webp' },
+      { name:'Cannoneer', img:'https://www.noff.gg/clash-royale/res/img/cards/cannoneer.webp' },
+      { name:'Dagger Duchess', img:'https://www.noff.gg/clash-royale/res/img/cards/dagger_duchess.webp' },
+      { name:'Royal Chef', img:'https://www.noff.gg/clash-royale/res/img/cards/royal_chef.webp' },
+    ],
+
+
+
+    'VALORANT': [
+      { name:'Astra', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/ba51d43803082941b0274b66413b0acc972546dd-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Breach', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/e435c3378b7999a3338b408dbb5da8ba63f91150-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Brimstone', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/51e62f3c74356a7501d06feba42ac643133257d7-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413'},
+      { name:'Chamber', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/0f5b668b77499c0051201389d6ac5e7343c9727f-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413'},
+      { name:'Clove', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/9f02060077f9d61dbe89555a339e6231006d9b7b-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413'},
+      { name:'Cypher', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/4a648cdbcbbeef137050deefeaf6a1369c606666-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413'},
+      { name:'Deadlock', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/477284dfe402a85abcf6b07512bcd6f01c8fe60e-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Fade', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/e7099cc13a665ed2b556d514e50984393ed49967-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Gekko', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/8d88f133f735f6a9077679b1ece754e5624c728e-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Harbor', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/1246b5c517f6c8fa660e884a7032c1c54994003e-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Iso', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/2c35cef9c38283f8478d1e808b1c129f371e50b3-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Jett', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/d41286dc9017bf79c0b4d907b7a260c27b0adb69-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'KAY/O', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/fe52e0efac73ec782b19a54e98a4658b03677407-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Killjoy', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/820d36d431fff77b1e1ece39ad6f007746bd31f6-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Neon', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/14145d7bf9be17afa80c04ee4fbe200076cc1769-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Omen', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/015a083717e9687de8a741cfceddb836775b5f9f-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Phoenix', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/47387e354c34d51b84066bc47af3c5755b92b9c5-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Raze', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/40b4b242b68afe30d21e7f95bdcacaebca46ea60-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Reyna', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/7cb513c9b3eae3286449776e85753138436d553c-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Sage', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/58a180961a14beb631877921e647c233804853c1-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Skye', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/37ea1466beebb54aad4f16efbad184566cb80368-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Sova', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/08b3d8822544bd327ebed0768c8b90fcec83d1a5-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Tejo', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/3413df9939de606a355c1f88fbfc35f0774c19c9-587x900.jpg?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Veto', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news_live/b89de74fedbb633bdbd7a4423c270957aef18514-587x900.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Viper', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/152244f121e61ca32bdd2bea9fc5370e315664fb-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Vyse', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/370e4b820670ef0bac7e685f6e8c5e64d19f1890-587x900.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Waylay', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/11c2b158d932076d3215749a34b7b4209b48ce44-587x900.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+      { name:'Yoru', img:'https://cmsassets.rgpub.io/sanity/images/dsfx7636/news/05e1a996814dd10d7179efee327d29a7be00e912-616x822.png?accountingTag=VAL?auto=format&fit=fill&q=80&w=413' },
+    ],
+
+
+
+    'MOBILE LEGEND': [
+      { name:'Miya', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_32c0d9d3a727a9052754296af6251435.png' },
+      { name:'Balmond', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_6c018674ea709972b4837ec90518e79e.png' },
+      { name:'Saber', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_b5980d535886303ad116fba3463c76ce.png' },
+      { name:'Alice', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18/100_ec3d5c825e893947a235ea9ea59fff77.png' },
+      { name:'Nana', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_ce58cae711d0907a722de0e65fbb85b7.png' },
+      { name:'Tigreal', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_4e0005dbfb1376beaccc54ef7aa39375.png' },
+      { name:'Alucard', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_df695a059c0f0a63fe922786098089cd.png' },
+      { name:'Karina', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18/100_4685e0fb17e2fabaf9cb23f8db8fa262.png' },
+      { name:'Akai', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_809a19d0ffb6cd1b33d0f6d5715f8952.png' },
+      { name:'Franco', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_d9a0d6432cc0610a2232b2d2ed5e09ce.png' },
+      { name:'Bane', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_846a816f7905f17c81cb35e7f3ff1c3e.png' },
+      { name:'Bruno', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_68d7ca30f69cb691125e3f03cd782a53.png' },
+      { name:'Clint', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_ffb96ce8d57c9987401f9c5bfebee3b2.png' },
+      { name:'Rafaela', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_f22e22659e8b1acfb665aec8eaffabd7.png' },
+      { name:'Eudora', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_3e9c8286caaff10bd0f0844545198163.png' },
+      { name:'Zilong', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_6ed2ac1fc08f2b5118b579b188289ca1.png' },
+      { name:'Fanny', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_8ea3a95fa3c726ed0338c0fdd21ad991.png' },
+      { name:'Layla', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_6efe9abc2047f59d45fa1c88fb1261b7.png' },
+      { name:'Minotaur', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_3b7cb3a2be4264d3927f3b5a5050117a.png' },
+      { name:'Lolita', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_55de18c865efe8e360b3b9ae463d76a2.png' },
+      { name:'Hayabusa', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_63cb1f44bf906b71767a000e38d8ab14.png' },
+      { name:'Freya', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_b95ffc5769380f10a409d864d4162433.png' },
+      { name:'Gord', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_47/100_6ba16b4ca438152a629e7706cbd7453d.png' },
+      { name:'Natalia', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_ee09a1367736f8a46641f07f5d1d6618.png' },
+      { name:'Kagura', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_634196d9234babcc3072155d4fefaf0c.png' },
+      { name:'Chou', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_42/100_850c4b51e3dbab3fd12a718917eaaf44.png' },
+      { name:'Sun', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_eb0864090b1d5307dfeba628de0d294a.png' },
+      { name:'Alpha', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_d3993266ec8b303b02c845f2c75d5e6d.png' },
+      { name:'Ruby', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_5b9d38f9f2e7ca03f9f489de19656bc9.png' },
+      { name:'Yi Sun-shin', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_3fe7fdb5f2aedef505f3728c28572e2e.png' },
+      { name:'Moskov', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_9cf1a5936ac506d5e1b911be097acfb7.png' },
+      { name:'Johnson', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_9939e5cc09011a287a989b7d4b3aec4d.png' },
+      { name:'Cyclops', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_71c31e9801e7d1b40604d54099b30054.png' },
+      { name:'Estes', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_a3619b68f415405f0a1ad77be31eb64d.png' },
+      { name:'Hilda', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_ee3a714054edf41ae09dd0c33faf07de.png' },
+      { name:'Aurora', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_1f3f900f917956e81d7764b9e5ffeb3d.png' },
+      { name:'Lapu-Lapu', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_b72b473b98494269cedbba84d4888409.png' },
+      { name:'Vexana', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_39c9058219c59535e9ed07645c8d9dd3.png' },
+      { name:'Roger', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_168335bcb95f73c6d653ec4971420923.png' },
+      { name:'Karrie', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_4a4cb5e4c5df81e1fea1b75ab3b774b7.png' },
+      { name:'Gatotkaca', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_e3ccd096c9c4649519d736073acca91a.png' },
+      { name:'Harley', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_503566ddaa4727778929dee4b3a01807.png' },
+      { name:'Irithel', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_5af934fae1b64f1c689a346741a49858.png' },
+      { name:'Grock', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_902/100_517b20f98bf1859bc57f5cc1b477b0e8.png' },
+      { name:'Argus', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_ee4f9ddb2f82ef0dfc99bb72e0a8f557.png' },
+      { name:'Odette', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_47/100_6fd1d8e4d436d1de3102a7880cd61cbd.png' },
+      { name:'Lancelot', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_aa4070a1eb5a53e1824bc9b2d9a47ed2.png' },
+      { name:'Diggie', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_7a7a688cf1562a124f7183b2c2957608.png' },
+      { name:'Hylos', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_22d8716de16d99253671c2f9e59d9ef3.png' },
+      { name:'Zhask', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_7e69b480400b37dd75614f0c8d033c37.png' },
+      { name:'Helcurt', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_ffd27cd02c46f7075caedcd51de80d9a.png' },
+      { name:'Pharsa', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_cccf53dbeacc789288ebc1fb63fcf7dd.png' },
+      { name:'Lesley', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_2bd608ac82a1af4783c5d0fff0c280dc.png' },
+      { name:'Jawhead', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_4448132d3f9d89dc706883d148e50884.png' },
+      { name:'Angela', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_a815a3adad8df99481700c84abaf3c41.png' },
+      { name:'Gusion', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_82dbd20a7d0f274520895007898199e0.png' },
+      { name:'Valir', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_cd4c780c0ed639e2889c1131e56638ec.png' },
+      { name:'Martis', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_9691f86f84a553ea3982014738905f3f.png' },
+      { name:'Uranus', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_04a36899ac866eecb1d3a9c436cfb1d9.png' },
+      { name:'Hanabi', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_85d213390613bbc09220cf1d9f64c5c0.png' },
+      { name:'Chang’e', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_4a2db83b0fb92b826f039955d1b8b5df.png' },
+      { name:'Kaja', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_87a88d7acc62a25869a5316147f3ce6a.png' },
+      { name:'Selena', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_547ce6e3351ef7a46c02b51d0c4e452c.png' },
+      { name:'Aldous', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_c2f6866ffc797395ee35f97a74bbea20.png' },
+      { name:'Claude', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_808e898e89986b917e146a9b5dcbbb57.png' },
+      { name:'Vale', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_344849c04f420fda542682b73c3f31d1.png' },
+      { name:'Leomord', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_6c205605c520867a534e4e74588a7208.png' },
+      { name:'Lunox', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_69d35cd0c549a9bdbcf9fbfddf3122a5.png' },
+      { name:'Hanzo', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_47/100_746725e15c7577be6bb92b2665adf447.png' },
+      { name:'Belerick', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_c9aa12fe3c58449075a5ac8b6d691a13.png' },
+      { name:'Kimmy', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_642/100_3fa938873a71f33898f26b19db654b7d.png' },
+      { name:'Thamuz', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18/100_3e7e133556af2f5d82f49fa8624b6bd5.png' },
+      { name:'Harith', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_0f81a3d82eb05c2c062fc6ea8b3d6578.png' },
+      { name:'Minsitthar', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_dbfdfa2d0a3cc95cbc197d0a14d5ecd1.png' },
+      { name:'Kadita', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_db76619a5d692aff3f78e3ff8d075a35.png' },
+      { name:'Faramis', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_4bed236fc260d9924b030e576793a26b.png' },
+      { name:'Badang', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_484caceb9611d547774d6d936519a7d6.png' },
+      { name:'Khufra', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_5e137ba2f4b8c5a6cd113926f8e8387b.png' },
+      { name:'Granger', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_22/100_9ed57f48f91012fd110935258cd1ab61.png' },
+      { name:'Guinevere', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_a34258a6365097da09d9513b620bc14a.png' },
+      { name:'Esmeralda', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_f684768281faab70dea48d06fb72979e.png' },
+      { name:'Terizla', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_fcfbde52476bad8c8e67951240de854c.png' },
+      { name:'X.Borg', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_cc433460d0b2053a3d3a18b46462bfb2.png' },
+      { name:'Ling', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_92/100_4405561c38db556d9cdc6a57b8642e66.png' },
+      { name:'Dyrroth', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18/100_bf8dcb20923cee2407563e0fe88aa557.png' },
+      { name:'Lylia', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_5814b1901de2d5713e04b47e36d305e0.png' },
+      { name:'Baxia', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_ae43a252fda0fe996322ea8d27a6fe69.png' },
+      { name:'Masha', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_6fcd3a37b34ea16ca6b485b88220e400.png' },
+      { name:'Wanwan', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_47/100_c042bfb106853182a8c38ae5386ceb77.png' },
+      { name:'Silvanna', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_fe98dd2e19bb6c29591763d1d11a3eb7.png' },
+      { name:'Cecilion', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_af02ce891528cd3576858589d8d33d8d.png' },
+      { name:'Carmilla', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_358d6ad9cff97fc3bfef8a2bd4acbadd.png' },
+      { name:'Atlas', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_0dc01e8286bc92e5be3a3503dd47229c.png' },
+      { name:'Popol and Kupa', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_30e98c9005e54b1625712892560ad9ab.png' },
+      { name:'Yu Zhong', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_92/100_7d5ad4d511f5257137028f19e9ee973f.png' },
+      { name:'Luo Yi', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_74fe63bd31cc092aed923543a115b7bd.png' },
+      { name:'Benedetta', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_eceefa7ba07f093d71a30852f0051b7a.png' },
+      { name:'Khaleed', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_216ea76d9188164c58950885b3962ba1.png' },
+      { name:'Barats', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_2ff4a47ddc77ec9e4e5a522fd696d2c4.png' },
+      { name:'Brody', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_dc8216bde520fd7be7a2e9e6fad90191.png' },
+      { name:'Yve', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_92/100_d8cc30b9d273a81bd838afc691852b6f.png' },
+      { name:'Mathilda', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_c3d601a8f6a69409359083ba599f0bb6.png' },
+      { name:'Paquito', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_1986ebcc24fc3eb28f59f079c15be612.png' },
+      { name:'Gloo', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_642/100_8b401d50920f2359060a9c7a3c833df1.png' },
+      { name:'Beatrix', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_c1acd7cbd828f0c5d291e48a0f7c018d.png' },
+      { name:'Phoveus', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_06/100_6bfe8ca7e60623a5261eac20e2b39d34.png' },
+      { name:'Natan', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_6736ef8c230d82576c3710e9fc248e11.png' },
+      { name:'Aulus', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_55751a5c47dc36cb6c1da705c5f5c687.png' },
+      { name:'Aamon', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_c9e4d330229c88b1e78ef88ce9db4223.png' },
+      { name:'Valentina', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_7923ebf470d0e963e9978cb21eb25780.png' },
+      { name:'Edith', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_352f65059bc1180ae0fc066003d628e0.png' },
+      { name:'Floryn', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_5168f0a54304b2f20f976a1ffa96e1dc.png' },
+      { name:'Yin', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_92/100_95836476311e2026077d87eb2373a281.png' },
+      { name:'Melissa', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_8044c8e2e966533e8978b20f4ecb5cd9.png' },
+      { name:'Xavier', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18_2/100_50a5b0dd98ed2378d9f618e5ef0d47b2.png' },
+      { name:'Julian', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_44891c699fb1c00fc4a7fa59ea95b8b3.png' },
+      { name:'Fredrinn', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_3f574825bd9192094f047a4abc6d5d05.png' },
+      { name:'Joy', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_6b5570b0e557e36501b4228fcdfcf164.png' },
+      { name:'Novaria', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_12c811236741ae8e3fbdaa2d884b30a2.png' },
+      { name:'Arlott', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_01450fec4397f8780ce0d11ab652c73d.png' },
+      { name:'Ixia', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_c5f758bd1141327d36f2c77928268ab7.png' },
+      { name:'Nolan', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_0495066df0d828c149e7fe89aa63078b.png' },
+      { name:'Cici', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_4f970eb4b44b8c9fff2c511d8e856ff4.png' },
+      { name:'Chip', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage/100_85e15c66733cab7d8d73f7f725f31f1e.png' },
+      { name:'Zhuxin', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_92/100_13cfeec4bec7a27a09677e519f1ef9d2.png' },
+      { name:'Suyou', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_20/100_422ffc7849e8bb01629d2423054ed410.png' },
+      { name:'Lukas', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_20/100_454c13b2de7b7d1a20fbf553c620510d.png' },
+      { name:'Kalea', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_64/100_9c5f2904026ba88b7aba8c9b2722f4ad.png' },
+      { name:'Zetian', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_1_9_90/100_22dc8b16ea98a735027c3141b74ef841.png' },
+      { name:'Obsidia', img:'https://akmweb.youngjoygame.com/web/svnres/img/mlbb/homepage_2_1_18/100_92bcc9ad2c4c8165a888d34f086a4d28.png' },
+]
+  };
+
+// ===== ELEMENTS =====
+const playersEl = document.getElementById('players');
+const playersEl2 = document.getElementById('players2');
+const impostersEl = document.getElementById('imposters');
+const impostersEl2 = document.getElementById('imposters2');
+
+const plusBtn = document.getElementById('plusBtn');
+const minusBtn = document.getElementById('minusBtn');
+const plusBtn2 = document.getElementById('plusBtn2');
+const minusBtn2 = document.getElementById('minusBtn2');
+
+const plusImp = document.getElementById('plusImp');
+const minusImp = document.getElementById('minusImp');
+const plusImp2 = document.getElementById('plusImp2');
+const minusImp2 = document.getElementById('minusImp2');
+
+const menuScreen = document.getElementById('menuScreen');
+const startScreen = document.getElementById('startScreen');
+const gameScreen = document.getElementById('gameScreen');
+
+const gameTitle = document.getElementById('gameTitle');
+const userLabel = document.getElementById('userLabel');
+const card = document.getElementById('card');
+const cardImg = document.getElementById('cardImg');
+const imposterText = document.getElementById('imposterText');
+const nextBtn = document.getElementById('nextBtn');
+
+// ===== RENDER PLAYERS & IMPOSTERS =====
+function renderPlayers(){
+  // Players
+  playersEl.innerHTML = playersEl2.innerHTML = '';
+  for(let i=0;i<maxPlayers;i++){
+    const s1 = document.createElement('span');
+    const s2 = document.createElement('span');
+    s1.textContent = s2.textContent = '👤';
+    if(i<playerCount){ s1.classList.add('active'); s2.classList.add('active'); }
+    playersEl.appendChild(s1);
+    playersEl2.appendChild(s2);
+  }
+
+  // Imposters
+  impostersEl.innerHTML = impostersEl2.innerHTML = '';
+  for(let i=0;i<maxImposter;i++){
+    const s1 = document.createElement('span');
+    const s2 = document.createElement('span');
+    s1.textContent = s2.textContent = '👹';
+    if(i<imposterCount){ s1.classList.add('active'); s2.classList.add('active'); }
+    impostersEl.appendChild(s1);
+    impostersEl2.appendChild(s2);
+  }
+}
+renderPlayers();
+
+// ===== BUTTON FUNCTIONS =====
+plusBtn.onclick = plusBtn2.onclick = ()=>{ if(playerCount<maxPlayers){ playerCount++; renderPlayers(); } };
+minusBtn.onclick = minusBtn2.onclick = ()=>{ if(playerCount>minPlayers){ playerCount--; renderPlayers(); } };
+plusImp.onclick = plusImp2.onclick = ()=>{ if(imposterCount<maxImposter){ imposterCount++; renderPlayers(); } };
+minusImp.onclick = minusImp2.onclick = ()=>{ if(imposterCount>minImposter){ imposterCount--; renderPlayers(); } };
+
+// ===== SELECT GAME =====
+function selectGame(name){
+  currentGame = name;
+  menuScreen.classList.remove('active');
+  startScreen.classList.add('active');
+  gameTitle.textContent = name;
+}
+
+// ===== BACK TO MENU =====
+function backToMenu(){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  menuScreen.classList.add('active');
+}
+
+// ===== START GAME =====
+startBtn.onclick = ()=>{
+  startScreen.classList.remove('active');
+  gameScreen.classList.add('active');
+  currentUser = 1;
+
+  const cards = gameCards[currentGame];
+  chosenCard = cards[Math.floor(Math.random()*cards.length)];
+
+  // generate imposterIndexes
+  imposterIndexes = [];
+  while(imposterIndexes.length<imposterCount){
+    const rnd = Math.floor(Math.random()*playerCount)+1;
+    if(!imposterIndexes.includes(rnd)) imposterIndexes.push(rnd);
+  }
+
+  showUser();
+}
+
+// ===== SHOW CURRENT USER =====
+function showUser(){
+  userLabel.textContent = 'User ' + currentUser;
+  revealed = false;
+  card.classList.remove('flip');
+  cardImg.style.display = 'none';
+  imposterText.style.display = 'none';
+  nextBtn.textContent = currentUser===playerCount?'FINISH':'NEXT';
+}
+
+// ===== CARD CLICK =====
+card.onclick = ()=>{
+  if(revealed) return;
+  revealed = true;
+  card.classList.add('flip');
+  setTimeout(()=>{
+    if(imposterIndexes.includes(currentUser)){
+      imposterText.style.display='block';
+    } else {
+      cardImg.src = chosenCard.img;
+      cardImg.style.display='block';
+    }
+  },300);
+}
+
+// ===== NEXT BUTTON =====
+nextBtn.onclick = ()=>{
+  if(!revealed) return;
+  if(currentUser<playerCount){
+    currentUser++;
+    showUser();
+  } else {
+    gameScreen.classList.remove('active');
+    startScreen.classList.add('active');
+  }
+};
+</script>
+
+</body>
+</html>
